@@ -1,0 +1,382 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="铺面预览软件" Width="1450" Height="900" MinWidth="870" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Background="#0C1119" Foreground="#E9EFF7"
+        FontFamily="Inter, Segoe UI, Microsoft YaHei UI" FontSize="13" AllowDrop="True"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <SolidColorBrush x:Key="Muted" Color="#9DAEC2"/>
+        <SolidColorBrush x:Key="Accent" Color="#81F1E1"/>
+        <SolidColorBrush x:Key="Rule" Color="#253143"/>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#E9EFF7"/>
+            <Setter Property="Background" Value="#1B2838"/>
+            <Setter Property="BorderBrush" Value="#344358"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" Background="{TemplateBinding Background}" CornerRadius="6"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="BorderBrush" Value="#81F1E1"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Shell" Property="Opacity" Value=".82"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Shell" Property="Opacity" Value=".38"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LibraryItem" TargetType="TreeViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="Foreground" Value="#E9EFF7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeViewItem">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition x:Name="Indent" Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <ToggleButton x:Name="Expander" Width="16" Height="28" VerticalAlignment="Top" Focusable="False"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent">
+                                            <Path x:Name="Chevron" Data="M 0 0 L 4 4 L 0 8" Stroke="#A6BAC8" StrokeThickness="1.4"
+                                                  Width="4" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  RenderTransformOrigin="0.5,0.5"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Border x:Name="Card" Grid.Column="1" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
+                                    CornerRadius="6" Margin="0,1,3,4">
+                                <ContentPresenter x:Name="PART_Header" ContentSource="Header" HorizontalAlignment="Stretch"/>
+                            </Border>
+                            <ItemsPresenter x:Name="Children" Grid.Row="1" Grid.Column="1"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="False"><Setter TargetName="Children" Property="Visibility" Value="Collapsed"/></Trigger>
+                            <Trigger Property="HasItems" Value="False"><Setter TargetName="Expander" Property="Visibility" Value="Hidden"/></Trigger>
+                            <DataTrigger Binding="{Binding IsSong}" Value="True">
+                                <Setter TargetName="Indent" Property="Width" Value="0"/>
+                                <Setter TargetName="Card" Property="Padding" Value="6"/>
+                                <Setter TargetName="Card" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="Card" Property="Background" Value="#182230"/>
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#283548"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#648395"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Card" Property="Background" Value="#1B333D"/>
+                                <Setter TargetName="Card" Property="BorderBrush" Value="#65DBC9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <HierarchicalDataTemplate x:Key="LibraryTemplate" ItemsSource="{Binding Children}" ItemContainerStyle="{StaticResource LibraryItem}">
+            <Grid>
+                <DockPanel x:Name="FolderHeader" Height="28" ToolTip="{Binding Folder}">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="5,0,3,0" VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding CanBatchSelect}" Value="True"/>
+                                            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type TreeView}}}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Button Content="全选" Tag="CategoryBatchAll" FontSize="11" Padding="5,2" Margin="0,0,4,0" Focusable="False"
+                                ToolTip="勾选此分类下的全部 KSM 歌曲（含收起的分类）"/>
+                        <Button Content="清空" Tag="CategoryBatchClear" FontSize="11" Padding="5,2" Focusable="False"
+                                ToolTip="取消此分类下全部歌曲的勾选，保留其他分类的选择"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Foreground="{StaticResource Muted}" FontSize="11"
+                               Margin="8,0,5,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+                <Grid x:Name="SongContent" Height="56" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <CheckBox IsChecked="{Binding Song.IncludeInBatch, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,7,0"
+                              AutomationProperties.Name="{Binding Name}" ToolTip="加入 KSM 批量转铺">
+                        <CheckBox.Style>
+                            <Style TargetType="CheckBox">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type TreeView}}}" Value="True"/>
+                                            <Condition Binding="{Binding Song.CanConvert}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </CheckBox.Style>
+                    </CheckBox>
+                    <Border Grid.Column="1" Background="#293B4C" CornerRadius="3">
+                        <Grid ClipToBounds="True">
+                            <TextBlock Text="♪" Foreground="#94B9C8" FontSize="25" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Image Source="{Binding Song.JacketImage}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="{Binding Song.Title}" Foreground="#F3F7FC" TextTrimming="CharacterEllipsis" ToolTip="{Binding Song.Title}"
+                                   FontWeight="SemiBold" FontSize="13"/>
+                        <TextBlock Grid.Row="1" Text="{Binding Song.Artist}" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,2,0,0"/>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,2,0,0">
+                            <TextBlock Text="最高等级" Foreground="{StaticResource Muted}" FontSize="10" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Song.LevelText}" Foreground="{StaticResource Accent}" FontFamily="Consolas" FontWeight="Bold"
+                                       FontSize="14" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding Song.FormatLabel}" Foreground="#D6B4FF" FontSize="10" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+            <HierarchicalDataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSong}" Value="True">
+                    <Setter TargetName="FolderHeader" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="SongContent" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </HierarchicalDataTemplate.Triggers>
+        </HierarchicalDataTemplate>
+        <Style x:Key="Choice" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="Margin" Value="0,0,6,4"/>
+            <Setter Property="Foreground" Value="#ADBCCD"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Chip" Background="#151F2C" BorderBrush="#2C3A4C" BorderThickness="1"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#62A59F"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="#23433F"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#59BFB0"/>
+                                <Setter Property="Foreground" Value="#ACFFF0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Choices" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Choice}"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Timeline" TargetType="Slider">
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid>
+                            <Border x:Name="Rail" Height="4" CornerRadius="2" Background="#33465B" VerticalAlignment="Center"/>
+                            <Track x:Name="PART_Track">
+                                <Track.Thumb>
+                                    <Thumb Width="13" Height="15" Cursor="Hand">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="Grip" Background="#81F1E1" CornerRadius="3"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Grip" Property="Background" Value="#BAFFF4"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="PART_Track" Property="Visibility" Value="Hidden"/>
+                                <Setter TargetName="Rail" Property="Opacity" Value=".45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Background="#0C1119">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="65"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="34"/>
+        </Grid.RowDefinitions>
+        <Border Background="#131C29" BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="22,0" LastChildFill="True">
+                <Button x:Name="OpenFolder" DockPanel.Dock="Right" Height="35" VerticalAlignment="Center"
+                        Background="#81F1E1" BorderBrush="#81F1E1" Foreground="#092923" FontWeight="SemiBold"
+                        Content="扫描路径" ToolTip="管理多个歌曲 Mod 和 KSM 扫描路径 · Ctrl+O"/>
+                <Button x:Name="RefreshLibrary" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
+                        Content="重新扫描" ToolTip="重新扫描所有启用的路径 · F5"/>
+                <Button x:Name="UndoManagement" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
+                        Content="撤销管理" IsEnabled="False"/>
+                <Button x:Name="ExportSong" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
+                        Content="一键转铺" IsEnabled="False" ToolTip="设定歌曲编号后，转换当前歌曲的全部 KSH 和 KSON 难度"/>
+                <Button x:Name="CameraSettings" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
+                          Content="镜头设置" ToolTip="调整侧倾、俯仰、缩放、横移、中央分裂、独立旋转及滚速演出"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="34" Height="34" Background="#203F48" CornerRadius="7">
+                        <Grid Width="20" Height="19" VerticalAlignment="Center">
+                            <Rectangle Width="3" Height="8" Fill="#81F1E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="1,0,0,2"/>
+                            <Rectangle Width="3" Height="14" Fill="#81F1E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6,0,0,2"/>
+                            <Rectangle Width="3" Height="10" Fill="#81F1E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="11,0,0,2"/>
+                            <Rectangle Width="3" Height="17" Fill="#81F1E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,2"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="铺面预览" Margin="11,0,0,0" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Background="#111A26" BorderBrush="{StaticResource Rule}" BorderThickness="0,0,1,0">
+                <Grid Margin="15,16,9,10">
+                    <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel Margin="3,0,10,0">
+                        <Button x:Name="ToggleBatch" DockPanel.Dock="Right" Content="批量转铺" FontSize="11"
+                                Padding="7,3" Margin="8,0,0,5" IsEnabled="False"/>
+                        <TextBlock x:Name="SongCount" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" Text="0 首" Margin="0,3,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0" ToolTip="右键文件夹分类或歌曲，可管理实际文件">
+                            <TextBlock Text="歌曲库" FontWeight="SemiBold"/>
+                            <TextBlock Text="右键管理" Foreground="{StaticResource Muted}" FontSize="10" Margin="8,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border x:Name="BatchTray" Grid.Row="1" Visibility="Collapsed" Margin="0,0,5,10"
+                            Padding="8" BorderThickness="1" BorderBrush="#35495C" CornerRadius="6" Background="#192532">
+                        <StackPanel>
+                            <TextBlock Text="仅 KSM 铺面 · 支持跨路径勾选" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,0,7"/>
+                            <DockPanel LastChildFill="True">
+                                <Button x:Name="ClearBatch" DockPanel.Dock="Right" Content="清空" Padding="7,2" Margin="4,0,0,0"/>
+                                <Button x:Name="SelectAllBatch" DockPanel.Dock="Right" Content="全选" Padding="7,2"/>
+                                <TextBlock x:Name="BatchCount" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                            </DockPanel>
+                            <TextBlock x:Name="BatchTargetPath" Margin="0,8,0,4" Foreground="{StaticResource Muted}"
+                                       FontSize="11" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <Button x:Name="ChooseBatchTarget" Content="选择目标文件夹…" HorizontalAlignment="Left" Padding="7,3"/>
+                            <TextBlock Text="开始前可设置编号并查看占用" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,7,0,0"/>
+                            <Button x:Name="GenerateBatch" Margin="0,7,0,0" Background="#81F1E1" BorderBrush="#81F1E1"
+                                    Foreground="#092923" FontWeight="SemiBold" Content="开始批量转铺"/>
+                        </StackPanel>
+                    </Border>
+                    <TreeView x:Name="Songs" Grid.Row="2" Background="Transparent" BorderThickness="0" Foreground="#E9EFF7"
+                              ItemContainerStyle="{StaticResource LibraryItem}" ItemTemplate="{StaticResource LibraryTemplate}"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                              VirtualizingPanel.ScrollUnit="Pixel"/>
+                </Grid>
+            </Border>
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border Background="#111925" BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1">
+                    <Grid Margin="20,16,20,10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock x:Name="ChartTitle" Text="铺面预览" FontSize="25" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="ChartDetails" Foreground="{StaticResource Muted}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                            <ListBox x:Name="Difficulties" Style="{StaticResource Choices}" DisplayMemberPath="Label"
+                                     MaxHeight="78" Margin="0,10,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,0,0">
+                            <TextBlock Text="每列小节" Foreground="{StaticResource Muted}" Margin="0,5,10,0"/>
+                            <ListBox x:Name="Density" Style="{StaticResource Choices}" ToolTip="设置每列包含的小节数"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <DockPanel Grid.Row="1" Margin="20,11,20,9">
+                    <TextBlock x:Name="MeasureRange" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Rectangle Width="12" Height="3" Fill="#E4EBEC" Margin="0,0,5,0"/>
+                        <TextBlock Text="BT" Foreground="{StaticResource Muted}" Margin="0,0,14,0"/>
+                        <Rectangle Width="12" Height="3" Fill="#F6A248" Margin="0,0,5,0"/>
+                        <TextBlock Text="FX" Foreground="{StaticResource Muted}" Margin="0,0,14,0"/>
+                        <Rectangle Width="12" Height="3" Fill="#168DC3" Margin="0,0,5,0"/>
+                        <TextBlock Text="左激光" Foreground="{StaticResource Muted}" Margin="0,0,14,0"/>
+                        <Rectangle Width="12" Height="3" Fill="#C532A0" Margin="0,0,5,0"/>
+                        <TextBlock Text="右激光" Foreground="{StaticResource Muted}"/>
+                    </StackPanel>
+                </DockPanel>
+                <Border Grid.Row="2" Margin="19,0" Background="#000000" BorderBrush="{StaticResource Rule}" BorderThickness="1" CornerRadius="7" ClipToBounds="True">
+                    <Grid>
+                        <ScrollViewer x:Name="ChartScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                      HorizontalContentAlignment="Left" VerticalContentAlignment="Stretch" CanContentScroll="False"/>
+                        <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+                            <TextBlock x:Name="EmptyTitle" Text="设置歌曲扫描路径" FontSize="22" FontWeight="SemiBold" TextAlignment="Center"/>
+                            <TextBlock x:Name="EmptyText" Text="添加歌曲 Mod 和 KSM 铺面文件夹，启动时自动扫描" Foreground="{StaticResource Muted}"
+                                       TextAlignment="Center" TextWrapping="Wrap" Margin="0,9,0,17"/>
+                            <Button x:Name="EmptyOpen" HorizontalAlignment="Center" Content="设置扫描路径"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="3" Margin="20,8,20,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button x:Name="Previous" Content="‹" FontSize="21" Width="32" Height="29" Padding="0"
+                            ToolTip="向左浏览" AutomationProperties.Name="向左浏览"/>
+                    <Slider x:Name="Position" Grid.Column="1" Minimum="0" Margin="9,0" VerticalAlignment="Center" Style="{StaticResource Timeline}"
+                            AutomationProperties.Name="铺面浏览位置"/>
+                    <Button x:Name="Next" Grid.Column="2" Content="›" FontSize="21" Width="32" Height="29" Padding="0"
+                            ToolTip="向右浏览" AutomationProperties.Name="向右浏览"/>
+                </Grid>
+            </Grid>
+        </Grid>
+        <Border Grid.Row="2" BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0" Background="#131C29">
+            <DockPanel Margin="16,0">
+                <Button x:Name="IssueButton" DockPanel.Dock="Right" Content="查看扫描详情" Padding="7,2" Margin="8,4,0,4" Visibility="Collapsed"/>
+                <Button x:Name="OpenOutput" DockPanel.Dock="Right" Content="打开转铺文件夹" Padding="7,2" Margin="8,4,0,4" Visibility="Collapsed"/>
+                <TextBlock x:Name="Status" Text="请选择歌曲文件夹" Foreground="{StaticResource Muted}"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
