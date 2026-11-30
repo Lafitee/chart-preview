@@ -6,7 +6,7 @@ Windows 桌面软件，用于扫描和预览 KSH、KSON、VOX，以及将 KSM �
 
 ## 获取与运行
 
-普通使用者请在 [Releases](https://github.com/Lafitee/chart-preview/releases/latest) 下载 **铺面预览软件.exe**，放在可写入的文件夹中直接运行。v0.2.0 面向 Windows 10/11 x64，.NET、Python、转换脚本、FFmpeg、KSH 读取器和日语组件均已内置，无需另装环境或携带外置脚本。首次使用会自动准备本地缓存，设置和日志照常保存。
+普通使用者请在 [Releases](https://github.com/Lafitee/chart-preview/releases/latest) 下载 **chart-preview-win-x64.exe**（可改名为铺面预览软件.exe），放在可写入的文件夹中直接运行。v0.2.0 面向 Windows 10/11 x64，.NET、Python、转换脚本、FFmpeg、KSH 读取器和日语组件均已内置，无需另装环境或携带外置脚本。首次使用会自动准备本地缓存，设置和日志照常保存。
 
 已有用户可关闭软件后替换 EXE，保留原有设置文件。操作说明见 [使用说明](docs/使用说明.md)；源码构建与验证见 [构建说明](docs/构建说明.md)。
 
