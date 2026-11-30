@@ -1,22 +1,27 @@
 ﻿$ErrorActionPreference = 'Stop'
-$pythonCommand = Get-Command python.exe -ErrorAction Stop
-$checkCode = @'
-import json, struct, sys
-from pathlib import Path
-root=Path(sys.argv[1]).resolve()
-assert sys.version_info[:2] == (3,14) and struct.calcsize('P') == 8, 'Python 3.14 x64 is required'
-sys.path.insert(0,str(root/'tools/vendor'))
-sys.path.insert(0,str(root/'tools'))
-app=root/'铺面预览软件/工作文件'
-sys.path.insert(0,str(app))
-import numpy, PIL, imageio_ffmpeg
-import ExportSong, LibraryManager
-assert (app/'ksh2kson.exe').is_file(), 'Missing ksh2kson.exe'
-assert Path(imageio_ffmpeg.get_ffmpeg_exe()).is_file(), 'Missing FFmpeg'
-from SongNames import song_basename
-name,notes=song_basename('愛、遠く',2000)
-assert name.startswith('2000_') and all(ord(c)<128 for c in name), name
-print(json.dumps({'passed':True,'python':sys.version.split()[0],'numpy':numpy.__version__,'pillow':PIL.__version__,'japanese_name':name},ensure_ascii=False))
-'@
-$checkCode | & $pythonCommand.Source -X utf8 -B - $PSScriptRoot
-if ($LASTEXITCODE -ne 0) { throw '检查未通过。请先运行安装依赖.ps1；源码版还需先运行构建软件.ps1。' }
+$executable = Join-Path $PSScriptRoot '铺面预览软件\工作文件\铺面预览软件.exe'
+if (!(Test-Path -LiteralPath $executable)) { throw '请先构建软件。' }
+$info = New-Object System.Diagnostics.ProcessStartInfo
+$info.FileName = $executable
+$info.Arguments = '--runtime-check'
+$info.UseShellExecute = $false
+$info.CreateNoWindow = $true
+$info.RedirectStandardInput = $true
+$info.RedirectStandardOutput = $true
+$info.RedirectStandardError = $true
+$info.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+$info.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+$process = New-Object System.Diagnostics.Process
+$process.StartInfo = $info
+[void]$process.Start()
+$process.StandardInput.Close()
+$outputTask = $process.StandardOutput.ReadToEndAsync()
+$errorTask = $process.StandardError.ReadToEndAsync()
+$process.WaitForExit()
+$outputText = $outputTask.GetAwaiter().GetResult()
+$errorText = $errorTask.GetAwaiter().GetResult()
+if ($process.ExitCode -ne 0) { throw ('内置组件检查失败：' + $errorText + $outputText) }
+$report = $outputText | ConvertFrom-Json
+if (!$report.passed) { throw '内置组件未通过检查。' }
+Write-Output $outputText
+Write-Output '内置环境检查通过，无需系统 Python 或 .NET。'

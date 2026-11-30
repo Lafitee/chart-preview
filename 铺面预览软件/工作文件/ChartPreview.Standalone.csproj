@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DefineConstants>$(DefineConstants);MODERN_DOTNET</DefineConstants>
+    <AssemblyName>铺面预览软件</AssemblyName>
+    <ApplicationIcon>AppIcon.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Version>0.2.0</Version>
+    <SatelliteResourceLanguages>zh-Hans;zh-CN;en</SatelliteResourceLanguages>
+    <BaseOutputPath>单文件构建\bin\</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;Kson.cs;AudioGrouping.cs;KshReader.cs;VoxReader.cs;LibraryPaths.cs;LibraryManagement.cs;CameraSettings.cs;SongNumberSettings.cs;ChartView.cs;SongExport.cs;RunLog.cs;BundledRuntime.cs;CompatJson.cs" />
+    <EmbeddedResource Include="MainWindow.xaml" LogicalName="MainWindow.xaml" />
+    <EmbeddedResource Include="AppIcon.ico" LogicalName="AppIcon.ico" />
+    <EmbeddedResource Include="内置运行构建\runtime.zip" LogicalName="ChartPreview.Runtime.zip" />
+    <EmbeddedResource Include="内置运行构建\runtime-manifest.json" LogicalName="ChartPreview.RuntimeManifest.json" />
+  </ItemGroup>
+</Project>

@@ -21,7 +21,8 @@ from xml.etree import ElementTree as ET
 from ModTarget import (DB_PATHS, DEFAULT_SONG_ID, MAX_SONG_ID, MAX_NATIVE_PATH_BYTES, Database, encode_database,
                        game_roots_for, native_reservations, read_database)
 
-HERE = Path(__file__).resolve().parent
+COMPONENT_DIRECTORY = Path(__file__).resolve().parent
+HERE = Path(os.environ.get("CHART_PREVIEW_DATA_DIR", str(COMPONENT_DIRECTORY))).resolve()
 HISTORY = HERE / "曲库管理记录"
 SETTINGS = HERE / "歌曲扫描路径.json"
 PROTECTED = Path(r"C:\aaa1\game\sdvx hdd\contents")
@@ -260,7 +261,7 @@ def chart_json(path, cache):
         if path.suffix.lower() == ".kson":
             cache[path] = json.loads(path.read_text("utf-8-sig"))
         elif path.suffix.lower() == ".ksh":
-            result = subprocess.run([str(HERE / "ksh2kson.exe")], input=path.read_bytes(), capture_output=True, timeout=30,
+            result = subprocess.run([str(COMPONENT_DIRECTORY / "ksh2kson.exe")], input=path.read_bytes(), capture_output=True, timeout=30,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if result.returncode:
                 raise ValueError(f"KSH 文件无法解析，未改动任何歌曲：{path}")

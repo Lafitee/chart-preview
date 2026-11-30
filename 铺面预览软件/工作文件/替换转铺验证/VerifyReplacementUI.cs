@@ -70,7 +70,8 @@ internal static class VerifyReplacementUI
         try {
             string folder=AppDomain.CurrentDomain.BaseDirectory;
             File.WriteAllText(Path.Combine(folder,"编号设置.json"),"{\"Version\":1,\"Automatic\":true,\"StartId\":2000,\"ManualReservedText\":\"\"}");
-            assembly=Assembly.LoadFrom(Path.Combine(folder,"铺面预览软件.exe"));
+            string library=Path.Combine(folder,"铺面预览软件.dll");
+            assembly=Assembly.LoadFrom(File.Exists(library)?library:Path.Combine(folder,"铺面预览软件.exe"));
             var application=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
             var controller=Activator.CreateInstance(Type("PreviewWindow"),true);
             var owner=(Window)Get(controller,"Window");

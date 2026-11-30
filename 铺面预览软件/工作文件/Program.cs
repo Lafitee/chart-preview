@@ -28,6 +28,17 @@ namespace ChartPreview
         public static void Main(string[] args)
         {
             RunLog.Start();
+            if (BundledRuntime.IsDiagnostic(args))
+            {
+                try { Environment.ExitCode = BundledRuntime.RunDiagnostic(args[0]); }
+                catch (Exception error)
+                {
+                    RunLog.Error("内置组件诊断失败", error);
+                    Console.Error.WriteLine(error.Message);
+                    Environment.ExitCode = 1;
+                }
+                return;
+            }
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
             {
                 var error = e.ExceptionObject as Exception;
@@ -62,7 +73,7 @@ namespace ChartPreview
 
     internal static class LastSongFolder
     {
-        private static readonly string SettingsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "上次歌曲路径.txt");
+        private static readonly string SettingsPath = Path.Combine(AppPaths.DataDirectory, "上次歌曲路径.txt");
 
         public static string Read()
         {

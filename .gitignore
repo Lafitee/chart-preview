@@ -55,3 +55,15 @@ build/
 *.mp4
 *.jpg
 *.png
+
+# Self-contained build, private caches and synthetic verification fixtures
+**/单文件构建/
+**/内置运行构建/
+**/obj/
+**/bin/
+**/现代桥接/
+**/现代界面/
+**/组件缓存/
+**/Fixture-*/
+**/首次诊断.json
+**/文件管理验证.json

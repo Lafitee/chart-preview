@@ -33,7 +33,7 @@ namespace ChartPreview
 
     internal static class LibraryPaths
     {
-        private static readonly string SettingsFile = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "歌曲扫描路径.json");
+        private static readonly string SettingsFile = System.IO.Path.Combine(AppPaths.DataDirectory, "歌曲扫描路径.json");
 
         public static List<ScanPath> Normalize(IEnumerable<ScanPath> paths)
         {

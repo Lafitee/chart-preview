@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
+    <EnableDefaultItems>false</EnableDefaultItems><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable>
+    <AssemblyName>VerifyBridge</AssemblyName><OutputPath>现代桥接\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="VerifyBridge.cs" />
+    <Reference Include="铺面预览软件"><HintPath>..\单文件构建\bin\Release\net10.0-windows\win-x64\铺面预览软件.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

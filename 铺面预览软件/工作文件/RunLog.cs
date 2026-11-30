@@ -22,7 +22,7 @@ namespace ChartPreview
 
             TryWrite(() =>
             {
-                string preferred = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FileName);
+                string preferred = Path.Combine(AppPaths.DataDirectory, FileName);
                 try { Create(preferred); }
                 catch (Exception e)
                 {
@@ -41,7 +41,7 @@ namespace ChartPreview
             {
                 file.Write(Header, 0, Header.Length);
                 using (var process = Process.GetCurrentProcess())
-                    WriteEntry(file, "INFO", "程序启动 · PID " + process.Id + " · " + AppDomain.CurrentDomain.BaseDirectory);
+                    WriteEntry(file, "INFO", "程序启动 · PID " + process.Id + " · " + AppPaths.DataDirectory);
             }
             path = location;
         }

@@ -28,7 +28,7 @@ namespace ChartPreview
         public int StartId { get; set; }
         public string ManualReservedText { get; set; }
         public SongNumberPreferences() { Version = 1; Automatic = true; StartId = 2000; ManualReservedText = ""; }
-        internal static string SettingsFile { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "编号设置.json"); } }
+        internal static string SettingsFile { get { return Path.Combine(AppPaths.DataDirectory, "编号设置.json"); } }
         public static SongNumberPreferences Read()
         {
             try

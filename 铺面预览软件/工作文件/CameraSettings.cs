@@ -36,7 +36,7 @@ namespace ChartPreview
         }
 
         internal static string SettingsFile
-        { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "转铺设置.json"); } }
+        { get { return Path.Combine(AppPaths.DataDirectory, "转铺设置.json"); } }
 
         private static bool ValidGain(double value)
         { return !Double.IsNaN(value) && !Double.IsInfinity(value) && value >= 0 && value <= 1.5; }

@@ -108,9 +108,6 @@ namespace ChartPreview
 
         private static async Task<ExportResult> RunCore(string directory, object payload, Action<ExportResult> onProgress)
         {
-            string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            if (!File.Exists(Path.Combine(appDirectory, "ExportSong.py")))
-                throw new FileNotFoundException("找不到转铺脚本 ExportSong.py。请将完整的工作文件放在一起。");
             var json = new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue };
             var requestData = json.Deserialize<Dictionary<string, object>>(json.Serialize(payload));
             var games = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -132,23 +129,13 @@ namespace ChartPreview
             requestData["camera_options"] = CameraPreferences.Read().ToRequest();
             RunLog.Info("转铺镜头设置 · " + json.Serialize(requestData["camera_options"]));
             byte[] request = Encoding.UTF8.GetBytes(json.Serialize(requestData));
-            var start = new ProcessStartInfo("python.exe", "-X utf8 -B ExportSong.py --diagnostics")
-            {
-                WorkingDirectory = appDirectory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
-            };
+            var start = BundledRuntime.Python("ExportSong.py", true);
             using (var process = new Process { StartInfo = start })
             {
                 try { process.Start(); }
                 catch (Win32Exception e)
                 {
-                    throw new InvalidOperationException("找不到 Python。转铺使用本项目现有转换工具和 Python。", e);
+                    throw new InvalidOperationException("无法启动内置转铺组件，请查看运行日志。", e);
                 }
                 var errorTask = process.StandardError.ReadToEndAsync();
                 try { await process.StandardInput.BaseStream.WriteAsync(request, 0, request.Length); }

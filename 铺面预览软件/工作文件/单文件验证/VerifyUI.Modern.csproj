@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
+    <EnableDefaultItems>false</EnableDefaultItems><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable>
+    <AssemblyName>VerifyUI</AssemblyName><OutputPath>现代界面\</OutputPath>
+    <StartupObject>VerifyCategorySelection</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\分类全选验证\VerifyCategorySelection.cs;..\替换转铺验证\VerifyReplacementUI.cs" />
+    <Reference Include="铺面预览软件"><HintPath>..\单文件构建\bin\Release\net10.0-windows\win-x64\铺面预览软件.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

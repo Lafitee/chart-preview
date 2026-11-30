@@ -14,8 +14,7 @@ namespace ChartPreview
 
         public static string Read(FileInfo file)
         {
-            string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ksh2kson.exe");
-            if (!File.Exists(executable)) throw new FileNotFoundException("缺少 KSH 读取组件 ksh2kson.exe");
+            string executable = BundledRuntime.KshExecutable;
             var settings = new ProcessStartInfo(executable)
             {
                 UseShellExecute = false,

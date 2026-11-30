@@ -6,8 +6,10 @@ Windows 桌面软件，用于扫描和预览 KSH、KSON、VOX，以及将 KSM �
 
 ## 获取与运行
 
-普通使用者请下载本项目 Releases 中的 `chart-preview-windows-x64.zip`，解压后参照 `docs/使用说明.md`。首次使用需安装 Python 3.14 x64，然后运行 `安装依赖.ps1`。
+普通使用者请在 [Releases](https://github.com/Lafitee/chart-preview/releases/latest) 下载 **铺面预览软件.exe**，放在可写入的文件夹中直接运行。v0.2.0 面向 Windows 10/11 x64，.NET、Python、转换脚本、FFmpeg、KSH 读取器和日语组件均已内置，无需另装环境或携带外置脚本。首次使用会自动准备本地缓存，设置和日志照常保存。
+
+已有用户可关闭软件后替换 EXE，保留原有设置文件。操作说明见 [使用说明](docs/使用说明.md)；源码构建与验证见 [构建说明](docs/构建说明.md)。
 
 ## 许可与分发
 
-第三方组件许可及来源见 `THIRD_PARTY_NOTICES.md` 和 `licenses`，其中日语转写组件 pykakasi 标注 GPL-3.0-or-later。
+第三方组件许可及来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 `licenses`，其中日语转写组件 pykakasi 标注 GPL-3.0-or-later。

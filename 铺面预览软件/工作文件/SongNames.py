@@ -7,7 +7,7 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 import unicodedata
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile, ZipFile, is_zipfile
 
 
 KANA = r"\u3041-\u3096\u309d-\u309f\u30a1-\u30fa\u30fc-\u30ff"
@@ -45,7 +45,16 @@ def normalized(text):
 
 @cache
 def romaji_dictionary():
+    # The single-EXE runtime already carries the complete private component.
+    # Keep the appended-ZIP fallback for source/development invocations.
+    try:
+        from pykakasi import kakasi
+        return kakasi()
+    except ImportError:
+        pass
     executable = Path(__file__).with_name("铺面预览软件.exe")
+    if not is_zipfile(executable):
+        executable = Path(__file__).resolve().parents[2] / "tools/reference/romaji-component.zip"
     component = TemporaryDirectory(prefix="sdvx-romaji-")
     try:
         with ZipFile(executable) as bundle:

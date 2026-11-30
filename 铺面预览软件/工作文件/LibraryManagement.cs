@@ -78,7 +78,7 @@ namespace ChartPreview
         public static void RefreshUndo()
         {
             CanUndo = false; UndoTitle = null;
-            string folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "曲库管理记录");
+            string folder = Path.Combine(AppPaths.DataDirectory, "曲库管理记录");
             if (!Directory.Exists(folder)) return;
             try
             {
@@ -106,15 +106,8 @@ namespace ChartPreview
 
         public static async Task<ManagementResult> Run(ManagementRequest request)
         {
-            string directory = AppDomain.CurrentDomain.BaseDirectory;
-            if (!File.Exists(Path.Combine(directory, "LibraryManager.py"))) throw new FileNotFoundException("缺少曲库管理组件 LibraryManager.py，请保留完整工作文件。");
             var json = new JavaScriptSerializer { MaxJsonLength = Int32.MaxValue };
-            var settings = new ProcessStartInfo("python.exe", "-X utf8 -B LibraryManager.py")
-            {
-                WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
-            };
+            var settings = BundledRuntime.Python("LibraryManager.py", false);
             using (var process = Process.Start(settings))
             {
                 var output = process.StandardOutput.ReadToEndAsync();
