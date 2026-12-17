@@ -20,7 +20,7 @@ $references = @(
     (Join-Path $framework 'System.Xaml.dll')
 ) | ForEach-Object { '/reference:' + $_ }
 
-$output = if ($OutputPath) { [System.IO.Path]::GetFullPath($OutputPath) } else { Join-Path $PSScriptRoot '铺面预览软件.exe' }
+$output = if ($OutputPath) { [System.IO.Path]::GetFullPath($OutputPath) } else { Join-Path $PSScriptRoot 'KSM to SDVX.exe' }
 $bundle = Join-Path $PSScriptRoot '..\..\tools\reference\romaji-component.zip'
 & python.exe -X utf8 -B (Join-Path $PSScriptRoot 'PrepareRuntime.py')
 if ($LASTEXITCODE -ne 0) { throw 'Private runtime preparation failed' }

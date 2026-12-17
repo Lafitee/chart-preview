@@ -11,6 +11,7 @@ import subprocess
 import time
 from uuid import uuid4
 import wave
+from xml.etree import ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parent
@@ -19,7 +20,7 @@ CASE.mkdir()
 portable = CASE/'独立软件 中文路径'
 portable.mkdir()
 exe = portable/'可任意改名.exe'
-shutil.copy2(HERE/'铺面预览软件.exe', exe)
+shutil.copy2(HERE/'KSM to SDVX.exe', exe)
 cache = CASE/'内置组件'
 env = {**os.environ, 'PATH': os.environ['SystemRoot']+'\\System32;'+os.environ['SystemRoot'],
        'PYTHONHOME': str(CASE/'invalid-python'), 'PYTHONPATH': str(CASE/'invalid-package'),
@@ -73,13 +74,13 @@ try:
         root=sources/kind; root.mkdir(); audio(root/'main.wav')
         chart=root/('chart.'+kind)
         if kind == 'kson':
-            body={'format_version':1,'meta':{'title':'愛、遠く','artist':'Portable Test','difficulty':0,'level':7,'chart_author':'A'},
+            body={'format_version':1,'meta':{'title':'愛、遠く','artist':'Portable Test','difficulty':0,'level':7.5,'chart_author':'A'},
                   'audio':{'bgm':{'filename':'main.wav','offset':-100}},
                   'beat':{'bpm':[[0,150]],'time_sig':[[0,[4,4]]]},
                   'note':{'bt':[[240,[480,240]],[],[],[]],'fx':[[],[]],'laser':[[],[]]}}
             chart.write_text(json.dumps(body,ensure_ascii=False),'utf-8')
         else:
-            chart.write_text('title=愛、遠く\nartist=Portable Test\neffect=B\ndifficulty=extended\nlevel=15\nt=150\no=250\nm=main.wav\n--\n0000|00|--\n1000|00|--\n--\n','utf-8')
+            chart.write_text('title=愛、遠く\nartist=Portable Test\neffect=B\ndifficulty=extended\nlevel=18.7\nt=150\no=250\nm=main.wav\n--\n0000|00|--\n1000|00|--\n--\n','utf-8')
         request_songs.append({'root':str(root),'title':'愛、遠く','artist':'Portable Test','charts':[{'path':str(chart)}]})
     source_hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources.rglob('*') if p.is_file()}
     target=CASE/'portable_mod'
@@ -88,16 +89,37 @@ try:
     assert plan['planned_songs']==1 and not plan['duplicates']
     converted,_=call('--backend-export',{**payload,'token':plan['token'],'id_token':plan['id_token'],'merge_token':plan['merge_token']})
     assert converted['songs']==1 and converted['charts']==2
+    def levels(folder):
+        xml=next(folder.rglob('music_db*.xml'))
+        song=ET.fromstring(xml.read_text('cp932')).find('music')
+        return {slot.tag:int(slot.findtext('difnum')) for slot in song.find('difficulty')}
+    assert levels(target)=={'novice':75,'advanced':0,'exhaust':187,'infinite':0}
     music=next((target/'music').iterdir())
     assert music.name.startswith('2200_ai_comma_tooku')
     assert len(list(music.glob('*.vox')))==2 and len(list(music.glob('*.2dx')))>=2
     report=json.loads((target/'转铺报告.json').read_text('utf-8'))['songs'][0]
     assert len(report['charts'])==2 and all(c['lead_in']['audio_samples']>0 for c in report['charts'])
     assert len({c['source_bgm_offset_ms'] for c in report['charts']})==2
+    # Simulate a pre-upgrade Mod whose parser kept only the KSH integer.
+    ksh=sources/'ksh/chart.ksh'
+    original=ksh.read_bytes()
+    ksh.write_bytes(original.replace(b'level=18.7',b'level=18'))
+    legacy,_=call('--backend-export',{**payload,'action':'plan'})
+    assert legacy['duplicates'] and not legacy.get('replace_error')
+    ksh.write_bytes(original)
     repeated,_=call('--backend-export',{**payload,'action':'plan'})
-    replaced,_=call('--backend-export',{**payload,'duplicate_policy':'replace','token':repeated['token'],
+    before={p.name:hashlib.sha256(p.read_bytes()).digest() for p in music.glob('*.vox')}
+    replaced,_=call('--backend-export',{**payload,'difficulty_generation':6,'duplicate_policy':'replace','token':repeated['token'],
         'id_token':repeated['id_token'],'merge_token':repeated['merge_token'],'replace_token':repeated['replace_token']})
     assert replaced['replaced']==1 and replaced['added']==0
+    assert levels(target)=={'novice':7,'advanced':0,'exhaust':18,'infinite':0}
+    assert {p.name:hashlib.sha256(p.read_bytes()).digest() for p in music.glob('*.vox')}==before
+    assert json.loads((music/'歌曲识别.json').read_text('utf-8'))['difficulty_generation']==6
+    for generation,expected in [(6,18),(7,187)]:
+        single,_=call('--backend-export',{'root':request_songs[1]['root'],'song':request_songs[1],
+                        'start_id':2300+generation,'difficulty_generation':generation})
+        assert levels(Path(single['path']))['exhaust']==expected
+    result.update(single_and_batch_vi_vii=True,decimal_ksh_and_kson=True,vox_unchanged_by_format=True)
     result.update(ksh_kson_all_difficulties_exported=True, japanese_name=True, audio_and_jackets_generated=True,
         per_chart_offsets_and_empty_lead_in=True, duplicate_replacement=True)
     # Management uses the EXE's real data directory, never the component cache.

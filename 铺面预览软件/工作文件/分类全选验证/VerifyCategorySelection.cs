@@ -57,8 +57,8 @@ internal static class VerifyCategorySelection
     }
     static void Verify() {
         string folder=AppDomain.CurrentDomain.BaseDirectory;
-        string library=Path.Combine(folder,"铺面预览软件.dll");
-        assembly=Assembly.LoadFrom(File.Exists(library)?library:Path.Combine(folder,"铺面预览软件.exe"));
+        string library=Path.Combine(folder,"KSM to SDVX.dll");
+        assembly=Assembly.LoadFrom(File.Exists(library)?library:Path.Combine(folder,"KSM to SDVX.exe"));
         var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
         var controller=Make("PreviewWindow");var window=(Window)Get(controller,"Window");
         var scan=Make("ScanResult");var songs=(IList)Get(scan,"Songs");

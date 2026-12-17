@@ -4,6 +4,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import Counter
 from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 import hashlib
 import json
@@ -1001,7 +1002,18 @@ def node(parent, name, value, kind=None):
     child.text = str(value)
 
 
-def database_entry(basename, charts, title, artist, song_id):
+def encode_difficulty(level, generation):
+    if generation not in (6, 7):
+        raise ValueError("难度格式仅支持六代或七代")
+    value = Decimal(str(level))
+    if not value.is_finite():
+        raise ValueError("铺面等级必须是有效数字")
+    if generation == 6:
+        return int(max(0, min(99, value)))
+    return int((max(Decimal(0), min(Decimal('25.5'), value)) * 10).to_integral_value(rounding=ROUND_HALF_UP))
+
+
+def database_entry(basename, charts, title, artist, song_id, generation=7):
     music = ET.Element("music", id=str(song_id))
     info = ET.SubElement(music, "info")
     first = charts[0]["meta"]
@@ -1025,7 +1037,7 @@ def database_entry(basename, charts, title, artist, song_id):
         meta = by_slot.get(slot, {})
         entry = ET.SubElement(difficulties, name)
         for field, value, kind in (
-            ("difnum", max(0, min(255, round(float(meta.get("level", 0)) * 10))), "u8"),
+            ("difnum", encode_difficulty(meta.get("level", 0), generation), "u8"),
             ("illustrator", meta.get("jacket_author", "-"), None),
             ("effected_by", meta.get("chart_author", "-"), None), ("price", -1, "s32"),
             ("limited", 3, "u8"), ("jacket_print", -2, "s32"), ("jacket_mask", 0, "s32"),
@@ -1051,6 +1063,7 @@ def read_charts(request, root, allow_collisions=False):
         own_root = Path(entry.get("root") or root).resolve(strict=True)
         source = within(entry["path"], own_root)
         raw = source.read_bytes()
+        decimal_level = None
         if source.suffix.casefold() == ".ksh":
             tool = Path(__file__).with_name("ksh2kson.exe")
             result = subprocess.run([str(tool)], input=raw, capture_output=True, timeout=30,
@@ -1059,11 +1072,24 @@ def read_charts(request, root, allow_collisions=False):
                 message = result.stderr.decode("utf-8", errors="replace").strip()
                 raise ValueError(f"无法解析 KSH {source.name}：{message}")
             data = json.loads(result.stdout.decode("utf-8-sig"))
+            # libkson reads KSH level as an integer. Preserve decimal headers
+            # before chart grouping, while keeping the parser's other metadata.
+            for line in raw.removeprefix(b'\xef\xbb\xbf').splitlines():
+                if line.strip() == b'--':
+                    break
+                match = re.fullmatch(rb'\s*level\s*=\s*([0-9]{1,2}\.[0-9]+)\s*', line, re.I)
+                if match:
+                    decimal_level = float(match[1])
+                    break
         else:
             data = json.loads(raw.decode("utf-8-sig"))
         if data.get("format_version", 1) != 1:
             raise ValueError(f"暂不支持 {source.name} 的 KSON 版本")
         meta = data["meta"]
+        # Keep the original libkson data for the identity hash used by old
+        # mods. Decimal precision affects sorting and export metadata only.
+        if decimal_level is not None:
+            meta = {**meta, "level": decimal_level}
         slot, inf = chart_slot(meta, source)
         if slot in slots and not allow_collisions:
             raise ValueError(f"多个难度对应同一个原版槽位 {slot}，请检查：{source}")
@@ -1084,6 +1110,7 @@ def name_song(request, charts, song_id, mod_name="ksm_1"):
 
 def convert_song(request, charts, root, package, scratch, basename, song_id, naming_notes, thumbnails=None):
     options = camera_options(request.get("camera_options"))
+    generation = request.get("difficulty_generation", 7)
     assets_by_root, results = {}, []
     for chart in charts:
         own_root = chart.get("root", root)
@@ -1093,6 +1120,7 @@ def convert_song(request, charts, root, package, scratch, basename, song_id, nam
         source, data, slot = chart["source"], chart["data"], chart["slot"]
         own_root = chart.get("root", root)
         warnings = set(chart.get("preparation_warnings", []))
+        difnum = encode_difficulty(chart["meta"].get("level", 0), generation)
         if chart.get("original_slot", slot) != slot:
             warnings.add(f"合并铺面按等级映射难度槽：{chart['original_slot']} → {slot}；原等级与铺师保留")
         try:
@@ -1124,7 +1152,7 @@ def convert_song(request, charts, root, package, scratch, basename, song_id, nam
             results.append({
                 "source": str(source.relative_to(own_root)), "source_root": str(own_root), "file": path.name, "slot": slot,
                 "original_slot": chart.get("original_slot", slot), "chart_author": chart["meta"].get("chart_author", ""),
-                "level": chart["meta"].get("level", 0), "chart_signature": chart.get("signature"),
+                "level": chart["meta"].get("level", 0), "difnum": difnum, "chart_signature": chart.get("signature"),
                 "scroll_effects": scroll_report(data, sections.get("SPCONTROLER", [])),
                 "spatial_effects": spatial_report(data, sections.get("SPCONTROLER", []), options),
                 "camera_readability": readability_report(data, sections.get("SPCONTROLER", []), options),
@@ -1147,6 +1175,7 @@ def convert_song(request, charts, root, package, scratch, basename, song_id, nam
         "laser_sample_interval_kson_pulses": PULSES_PER_TICK,
         "laser_curve_max_extra_error": LASER_CURVE_ERROR, "charts": results,
         "empty_lead_in_measures": 1,
+        "difficulty_generation": generation,
         "camera_options": options, "camera_mapping_version": 4,
         "resource_notes": resource_notes, "naming_notes": naming_notes,
         "verification": "VOX and 2DX read-back; game not launched",
@@ -1154,8 +1183,8 @@ def convert_song(request, charts, root, package, scratch, basename, song_id, nam
     if request.get("audio_sha256"):
         report.update(audio_sha256=request["audio_sha256"], chart_signatures=request["chart_signatures"],
                       base_title=request.get("base_title", title), merge_group_index=request["group_index"], merge_group_count=request["group_count"])
-        write_report(package / MANIFEST, manifest(request))
-    return database_entry(basename, charts, title, artist, song_id), report
+        write_report(package / MANIFEST, {**manifest(request), "difficulty_generation": generation})
+    return database_entry(basename, charts, title, artist, song_id, generation), report
 
 
 def write_report(path, report):
@@ -1192,7 +1221,7 @@ def export(request):
             if destination.exists():
                 raise FileExistsError(f"已存在同名转铺文件夹，请先移走已有结果：{destination}")
             package = scratch / basename; package.mkdir()
-            entry, report = convert_song({**song, "camera_options": request.get("camera_options")}, charts, root, package, scratch, basename, song_id, naming_notes)
+            entry, report = convert_song({**song, "camera_options": request.get("camera_options"), "difficulty_generation": request.get("difficulty_generation", 7)}, charts, root, package, scratch, basename, song_id, naming_notes)
             report["database_text_substitutions"] = write_database(package / "music_db.xml", [entry])
             write_report(package / "转铺报告.json", report)
             reports.append(report); pending.append((package, destination))
@@ -1273,7 +1302,7 @@ def export_batch(request, progress=None):
             basename, naming_notes = name_song(song, charts, song_id, state.path.name)
             music = package / "music" / basename
             music.mkdir(parents=True)
-            entry, report = convert_song({**song, "camera_options": request.get("camera_options")}, charts, song_root, music, scratch, basename, song_id, naming_notes, thumbnails)
+            entry, report = convert_song({**song, "camera_options": request.get("camera_options"), "difficulty_generation": request.get("difficulty_generation", 7)}, charts, song_root, music, scratch, basename, song_id, naming_notes, thumbnails)
             entries.append(entry)
             report["operation"] = "replace" if song_id in replace_ids else "add"
             reports.append(report)
@@ -1284,6 +1313,7 @@ def export_batch(request, progress=None):
                        f"追加转铺报告_{start_id}-{start_id + len(songs) - 1}.json" if state.has_folder else "转铺报告.json")
         write_report(package / report_name, {
             "format": BATCH_FORMAT, "thumbnail_atlas": THUMBNAIL_ATLAS, "songs": reports,
+            "difficulty_generation": request.get("difficulty_generation", 7),
             "scan_issues": request.get("scan_issues", []), "skipped": skipped,
             "duplicate_policy": policy, "replaced_ids": replace_ids, "replaced": len(replacements), "added": len(songs),
             "database_text_substitutions": text_changes,

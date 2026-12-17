@@ -52,7 +52,7 @@ def romaji_dictionary():
         return kakasi()
     except ImportError:
         pass
-    executable = Path(__file__).with_name("铺面预览软件.exe")
+    executable = Path(__file__).with_name("KSM to SDVX.exe")
     if not is_zipfile(executable):
         executable = Path(__file__).resolve().parents[2] / "tools/reference/romaji-component.zip"
     component = TemporaryDirectory(prefix="sdvx-romaji-")
@@ -64,7 +64,7 @@ def romaji_dictionary():
         dictionary = kakasi()
     except (FileNotFoundError, BadZipFile, ImportError) as error:
         component.cleanup()
-        raise RuntimeError("无法读取内置日语转写组件，请使用完整的铺面预览软件.exe") from error
+        raise RuntimeError("无法读取内置日语转写组件，请使用完整的 KSM to SDVX.exe") from error
     atexit.register(component.cleanup)
     return dictionary
 

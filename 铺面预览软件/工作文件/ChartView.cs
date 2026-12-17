@@ -41,6 +41,12 @@ namespace ChartPreview
         private Chart chart;
         private int perColumn = 1;
         private double viewportWidth, viewportOffset, columnSpan, columnWidth = MinimumColumnWidth;
+        private bool equalMeasures = true;
+        public bool EqualMeasures
+        {
+            get { return equalMeasures; }
+            set { if (equalMeasures != value) { equalMeasures = value; InvalidateVisual(); } }
+        }
 
         public int MeasureCount { get { return chart == null ? 0 : chart.Measures.Count; } }
         public double Step { get { return columnWidth; } }
@@ -114,14 +120,26 @@ namespace ChartPreview
             dc.Pop();
         }
 
+        // Map each measure separately. Keep the original pulse positions for
+        // timing and interpolate only the vertical preview coordinate.
+        private double MeasurePosition(double pulse, int first, int last)
+        {
+            int index = first;
+            while (index + 1 < last && pulse >= chart.Measures[index].End) index++;
+            var measure = chart.Measures[index];
+            return index - first + (pulse - measure.Start) / (measure.End - measure.Start);
+        }
+
         private void DrawColumn(DrawingContext dc, int column)
         {
             int first = column * perColumn, last = Math.Min(MeasureCount, first + perColumn);
             double x = MarginX + (column + 0.5) * columnWidth - TrackWidth / 2;
             double top = 18, bottom = RenderSize.Height - 18;
             double start = chart.Measures[first].Start, end = chart.Measures[last - 1].End;
-            double scale = (bottom - top) / columnSpan;
-            Func<double, double> y = pulse => bottom - (pulse - start) * scale;
+            double measureHeight = (bottom - top) / perColumn;
+            Func<double, double> y = pulse => bottom - (equalMeasures
+                ? MeasurePosition(pulse, first, last) * measureHeight
+                : (pulse - start) * (bottom - top) / columnSpan);
             double chartTop = y(end);
             dc.DrawRectangle(Track, null, new Rect(x, chartTop, TrackWidth, bottom - chartTop));
             dc.DrawRectangle(LeftRail, null, new Rect(x, chartTop, RailWidth, bottom - chartTop));
@@ -140,7 +158,7 @@ namespace ChartPreview
                 var measure = chart.Measures[m];
                 double measureY = y(measure.Start);
                 dc.DrawLine(BarLine, new Point(x, measureY), new Point(x + TrackWidth, measureY));
-                if (measure.Beat * scale >= 3)
+                if (measure.Beat * (measureY - y(measure.End)) / (measure.End - measure.Start) >= 3)
                     for (double beat = measure.Start + measure.Beat; beat < measure.End - 0.001; beat += measure.Beat)
                         dc.DrawLine(BeatLine, new Point(x, y(beat)), new Point(x + TrackWidth, y(beat)));
                 Label(dc, (m + 1).ToString("D2"), x - 11, measureY, LabelBrush, true);
@@ -171,7 +189,7 @@ namespace ChartPreview
             foreach (var laser in chart.Lasers)
             {
                 if (laser.Points[0].Pulse >= end || laser.Points[laser.Points.Count - 1].Pulse < start) continue;
-                lasers[laser.Side].Children.Add(LaserGeometry(laser, x, start, end, y));
+                lasers[laser.Side].Children.Add(LaserGeometry(laser, x, first, last, start, end, y));
             }
             for (int side = 0; side < lasers.Length; side++)
             {
@@ -216,7 +234,7 @@ namespace ChartPreview
                 new Rect(x + note.Lane * laneWidth + inset, y, laneWidth - 2 * inset, 0.8));
         }
 
-        private static Geometry LaserGeometry(LaserSection section, double x, double start, double end,
+        private Geometry LaserGeometry(LaserSection section, double x, int first, int last, double start, double end,
             Func<double, double> y)
         {
             double travel = TrackWidth - RailWidth;
@@ -240,9 +258,19 @@ namespace ChartPreview
                     double lo = Math.Max(start, a.Pulse), hi = Math.Min(end, b.Pulse);
                     if (hi <= lo) continue;
                     if (ribbon.Count == 0) ribbon.Add(LaserPosition(a, b, lo, project, y));
-                    int segments = a.CurveX == a.CurveY ? 1 : Math.Max(12, (int)Math.Ceiling((y(lo) - y(hi)) / 4));
-                    for (int j = 1; j <= segments; j++)
-                        ribbon.Add(LaserPosition(a, b, lo + (hi - lo) * j / segments, project, y));
+                    // A straight laser in musical time bends on screen when
+                    // the number of beats per measure changes. Sample the exact
+                    // intersection without restarting its original curve.
+                    for (int m = first; m < last; m++)
+                    {
+                        double until = equalMeasures ? Math.Min(hi, chart.Measures[m].End) : hi;
+                        if (until <= lo) continue;
+                        int segments = a.CurveX == a.CurveY ? 1 : Math.Max(12, (int)Math.Ceiling((y(lo) - y(until)) / 4));
+                        for (int j = 1; j <= segments; j++)
+                            ribbon.Add(LaserPosition(a, b, j == segments ? until : lo + (until - lo) * j / segments, project, y));
+                        if (until >= hi) break;
+                        lo = until;
+                    }
                 }
                 AddRibbon(path, ribbon);
             }

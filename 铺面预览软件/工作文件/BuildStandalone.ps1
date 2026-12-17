@@ -14,6 +14,6 @@ $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
 $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
 & $sdk publish (Join-Path $PSScriptRoot 'ChartPreview.Standalone.csproj') -c Release -r win-x64 --self-contained true -o $publishDirectory --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Self-contained executable build failed' }
-$destination = if ($OutputPath) { [System.IO.Path]::GetFullPath($OutputPath) } else { Join-Path $PSScriptRoot '铺面预览软件.exe' }
-Copy-Item -LiteralPath (Join-Path $publishDirectory '铺面预览软件.exe') -Destination $destination -Force
+$destination = if ($OutputPath) { [System.IO.Path]::GetFullPath($OutputPath) } else { Join-Path $PSScriptRoot 'KSM to SDVX.exe' }
+Copy-Item -LiteralPath (Join-Path $publishDirectory 'KSM to SDVX.exe') -Destination $destination -Force
 Write-Output $destination

@@ -80,7 +80,7 @@ namespace ChartPreview
         public static Task<ExportResult> RunWithNumbers(string directory, Song song, ExportResult plan, SongNumberSelection selection)
         {
             return RunCore(directory, new { root = song.SourceRoot ?? directory, song = SongData(song), token = plan.token,
-                start_id = selection.StartId, id_token = plan.id_token, merge_token = plan.merge_token, manual_reserved_text = selection.ManualReservedText }, null);
+                difficulty_generation = selection.DifficultyGeneration, start_id = selection.StartId, id_token = plan.id_token, merge_token = plan.merge_token, manual_reserved_text = selection.ManualReservedText }, null);
         }
 
         public static Task<ExportResult> RunBatchWithNumbers(string directory, ExportResult plan, IEnumerable<Song> selected,
@@ -90,6 +90,7 @@ namespace ChartPreview
                 root = directory, target = plan.path, token = plan.token, songs = selected.Select(SongData).ToArray(),
                 scan_issues = scanIssues.ToArray(), duplicate_policy = duplicatePolicy,
                 replace_token = plan.replace_token,
+                difficulty_generation = selection.DifficultyGeneration,
                 start_id = selection.StartId, id_token = plan.id_token, merge_token = plan.merge_token, manual_reserved_text = selection.ManualReservedText
             }, onProgress);
         }
@@ -125,7 +126,9 @@ namespace ChartPreview
             }
             requestData["game_roots"] = games.ToArray();
             requestData["scan_roots"] = LibraryPaths.Read().Where(p => p.Enabled).Select(p => new { path = p.Path, kind = p.Kind }).ToArray();
-            if (!requestData.ContainsKey("manual_reserved_text")) requestData["manual_reserved_text"] = SongNumberPreferences.Read().ManualReservedText;
+            var preferences = SongNumberPreferences.Read();
+            if (!requestData.ContainsKey("manual_reserved_text")) requestData["manual_reserved_text"] = preferences.ManualReservedText;
+            if (!requestData.ContainsKey("difficulty_generation")) requestData["difficulty_generation"] = preferences.DifficultyGeneration == 6 ? 6 : 7;
             requestData["camera_options"] = CameraPreferences.Read().ToRequest();
             RunLog.Info("转铺镜头设置 · " + json.Serialize(requestData["camera_options"]));
             byte[] request = Encoding.UTF8.GetBytes(json.Serialize(requestData));

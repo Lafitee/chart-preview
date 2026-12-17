@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="铺面预览软件" Width="1450" Height="900" MinWidth="870" MinHeight="560"
+        Title="KSM to SDVX" Width="1450" Height="900" MinWidth="870" MinHeight="560"
         WindowStartupLocation="CenterScreen" Background="#0C1119" Foreground="#E9EFF7"
         FontFamily="Inter, Segoe UI, Microsoft YaHei UI" FontSize="13" AllowDrop="True"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -259,7 +259,7 @@
                 <Button x:Name="UndoManagement" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
                         Content="撤销管理" IsEnabled="False"/>
                 <Button x:Name="ExportSong" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
-                        Content="一键转铺" IsEnabled="False" ToolTip="设定歌曲编号后，转换当前歌曲的全部 KSH 和 KSON 难度"/>
+                        Content="一键转铺" IsEnabled="False" ToolTip="选择六代或七代难度格式及歌曲编号，转换当前歌曲的全部 KSH 和 KSON 难度"/>
                 <Button x:Name="CameraSettings" DockPanel.Dock="Right" Height="35" Margin="0,0,9,0" VerticalAlignment="Center"
                           Content="镜头设置" ToolTip="调整侧倾、俯仰、缩放、横移、中央分裂、独立旋转及滚速演出"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -271,7 +271,7 @@
                             <Rectangle Width="3" Height="17" Fill="#81F1E1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,0,2"/>
                         </Grid>
                     </Border>
-                    <TextBlock Text="铺面预览" Margin="11,0,0,0" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock Text="KSM to SDVX" Margin="11,0,0,0" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -321,21 +321,47 @@
                 </Grid.RowDefinitions>
                 <Border Background="#111925" BorderBrush="{StaticResource Rule}" BorderThickness="0,0,0,1">
                     <Grid Margin="20,16,20,10">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel Margin="0,0,10,0">
                             <TextBlock x:Name="ChartTitle" Text="铺面预览" FontSize="25" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="ChartDetails" Foreground="{StaticResource Muted}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
-                            <ListBox x:Name="Difficulties" Style="{StaticResource Choices}" DisplayMemberPath="Label"
-                                     MaxHeight="78" Margin="0,10,0,0" Visibility="Collapsed"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,0,0">
                             <TextBlock Text="每列小节" Foreground="{StaticResource Muted}" Margin="0,5,10,0"/>
                             <ListBox x:Name="Density" Style="{StaticResource Choices}" ToolTip="设置每列包含的小节数"/>
                         </StackPanel>
+                        <ListBox x:Name="Difficulties" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Choices}"
+                                 Margin="0,10,0,0" Visibility="Collapsed" Padding="0" Tag="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 ScrollViewer.CanContentScroll="True">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource Choice}">
+                                    <Setter Property="ToolTip" Value="{Binding Label}"/>
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding DifficultyLabel}" TextWrapping="NoWrap"/>
+                                        <TextBlock Text="{Binding AuthorLabel}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+                                        <TextBlock Text="{Binding FormatSuffix}" TextWrapping="NoWrap"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </Grid>
                 </Border>
                 <DockPanel Grid.Row="1" Margin="20,11,20,9">
                     <TextBlock x:Name="MeasureRange" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"/>
+                    <CheckBox x:Name="EqualMeasures" DockPanel.Dock="Right" IsChecked="True" Content="小节等高"
+                              VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="8,0,16,0"
+                              Foreground="{StaticResource Accent}" ToolTip="勾选后所有小节等高，取消后按实际拍数显示。仅影响预览。"/>
                     <StackPanel Orientation="Horizontal">
                         <Rectangle Width="12" Height="3" Fill="#E4EBEC" Margin="0,0,5,0"/>
                         <TextBlock Text="BT" Foreground="{StaticResource Muted}" Margin="0,0,14,0"/>

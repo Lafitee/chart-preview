@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
 $work = Split-Path -Parent $PSScriptRoot
-& (Join-Path $work 'Build.ps1') -FrameworkBuild -OutputPath (Join-Path $PSScriptRoot '铺面预览软件.exe')
+& (Join-Path $work 'Build.ps1') -FrameworkBuild -OutputPath (Join-Path $PSScriptRoot 'KSM to SDVX.exe')
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $references = @('System.Web.Extensions.dll','System.Xaml.dll','WPF\WindowsBase.dll','WPF\PresentationCore.dll','WPF\PresentationFramework.dll') |
     ForEach-Object { '/reference:' + (Join-Path $framework $_) }

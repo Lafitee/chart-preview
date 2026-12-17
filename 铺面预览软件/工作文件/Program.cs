@@ -18,7 +18,10 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
-[assembly: AssemblyTitle("铺面预览软件")]
+[assembly: AssemblyTitle("KSM to SDVX")]
+[assembly: AssemblyProduct("KSM to SDVX")]
+[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyFileVersion("0.3.2.0")]
 
 namespace ChartPreview
 {
@@ -65,7 +68,7 @@ namespace ChartPreview
             catch (Exception e)
             {
                 RunLog.Error("软件启动或运行失败", e);
-                MessageBox.Show(e.Message, "启动铺面预览软件时遇到问题", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(e.Message, "启动 KSM to SDVX 时遇到问题", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally { RunLog.Info("程序退出"); }
         }
@@ -221,7 +224,10 @@ namespace ChartPreview
             songs.PreviewMouseLeftButtonDown += ToggleLibraryFolder;
             songs.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnCategoryBatchClick));
             difficulties.SelectionChanged += (s, e) => SelectChart();
+            difficulties.SizeChanged += (s, e) => { if (e.WidthChanged) FitDifficultyAuthors(); };
             density.SelectionChanged += (s, e) => ShowChart(chartView.FirstVisibleMeasure());
+            var equalMeasures = Find<CheckBox>("EqualMeasures");
+            equalMeasures.Click += (s, e) => chartView.EqualMeasures = equalMeasures.IsChecked == true;
             scroll.ScrollChanged += (s, e) => UpdateNavigation();
             scroll.PreviewMouseWheel += (s, e) =>
             {
@@ -378,6 +384,38 @@ namespace ChartPreview
             }
         }
 
+        private void FitDifficultyAuthors()
+        {
+            if (difficulties.ActualWidth <= 0 || difficulties.Items.Count == 0) return;
+            var sample = new TextBlock { FontFamily = difficulties.FontFamily, FontSize = difficulties.FontSize,
+                FontWeight = difficulties.FontWeight, FontStyle = difficulties.FontStyle, UseLayoutRounding = true };
+            TextOptions.SetTextFormattingMode(sample, TextOptions.GetTextFormattingMode(difficulties));
+            Func<string, double> width = text =>
+            {
+                sample.Text = text;
+                sample.Measure(new Size(Double.PositiveInfinity, Double.PositiveInfinity));
+                return Math.Ceiling(sample.DesiredSize.Width);
+            };
+            // Reserve the fixed labels and chip chrome, then share only the
+            // remaining space. Short author names return their unused width.
+            double remaining = difficulties.ActualWidth - 4;
+            var authors = new List<double>();
+            foreach (Chart item in difficulties.Items)
+            {
+                remaining -= width(item.DifficultyLabel) + width(item.FormatSuffix) + 28;
+                if (item.AuthorLabel.Length > 0) authors.Add(width(item.AuthorLabel));
+            }
+            authors.Sort();
+            double limit = 0;
+            for (int i = 0; i < authors.Count; i++)
+            {
+                limit = Math.Floor(remaining / (authors.Count - i));
+                if (authors[i] > limit) break;
+                remaining -= authors[i];
+            }
+            difficulties.Tag = limit < 30 ? 0.0 : limit;
+        }
+
         private void ShowSong(Song song)
         {
             string oldPath = selectedChart == null ? null : selectedChart.Path;
@@ -385,6 +423,7 @@ namespace ChartPreview
             difficulties.ItemsSource = song == null ? null : song.Charts.OrderBy(chart => chart.Level)
                 .ThenBy(chart => chart.DifficultyOrder).ToArray();
             difficulties.Visibility = song == null ? Visibility.Collapsed : Visibility.Visible;
+            FitDifficultyAuthors();
             difficulties.SelectedItem = song == null ? null : song.Charts.FirstOrDefault(chart => chart.Path == oldPath) ?? song.Charts[0];
             SelectChart();
             UpdateActions();
@@ -399,7 +438,7 @@ namespace ChartPreview
             refresh.IsEnabled = ready && configuredPaths.Any(path => path.Enabled);
             var current = selectedSong;
             export.IsEnabled = ready && loadedDirectory != null && current != null && current.CanConvert;
-            export.ToolTip = current != null && !current.CanConvert ? "VOX 是已转换铺面，可直接预览。" : "设定歌曲编号后，转换当前歌曲的所有 KSH / KSON 难度";
+            export.ToolTip = current != null && !current.CanConvert ? "VOX 是已转换铺面，可直接预览。" : "选择六代或七代难度格式及歌曲编号，转换当前歌曲的所有 KSH / KSON 难度";
             int total = scan == null ? 0 : scan.Songs.Count(song => song.CanConvert);
             int selected = scan == null ? 0 : scan.Songs.Count(song => song.CanConvert && song.IncludeInBatch);
             toggleBatch.IsEnabled = ready && total > 0;
@@ -529,7 +568,7 @@ namespace ChartPreview
                     status.Text = "已跳过全部 " + (plan.planned_songs > 0 ? plan.planned_songs : requested.Length) + " 首重复歌曲，无需转铺";
                     return;
                 }
-                action.Content = "设定编号中…";
+                action.Content = "设置转铺中…";
                 var numbers = new SongNumberWindow(Window, plan, requested.Length, batch && policy == "skip",
                     reserved => SongExport.PlanNumbers(loadedDirectory, target, requested, reserved), batch && policy == "replace");
                 if (numbers.Window.ShowDialog() != true)
@@ -538,6 +577,7 @@ namespace ChartPreview
                 }
                 plan = numbers.Plan;
                 var selection = numbers.Selection;
+                RunLog.Info("难度导出 · SDVX " + selection.DifficultyGeneration + " 代");
                 if (!String.IsNullOrEmpty(plan.merge_summary)) RunLog.Info(plan.merge_summary);
                 RunLog.Info((policy == "replace" ? "本次沿用替换编号 · " + String.Join(", ", plan.replace_ids ?? new int[0]) + " · 新增歌曲起始编号 " : "本次转铺编号 · ") +
                     selection.StartId + " · 手动预留 " + selection.ManualReservedText);
@@ -646,7 +686,7 @@ namespace ChartPreview
             chartDetails.Text = chart == null ? "" : String.Join("   ·   ", new[] {
                 chart.Artist,
                 chart.BpmText.Length > 0 ? "BPM " + chart.BpmText : "",
-                chart.Author.Length > 0 ? "铺面 " + chart.Author : "",
+                chart.Author.Length > 0 ? "铺面 " + System.Text.RegularExpressions.Regex.Replace(chart.Author, @"[\r\n\u0085\u2028\u2029]+", " ") : "",
                 chart.IsVox ? "VOX 铺面 · v" + chart.VoxVersion : Path.GetExtension(chart.Path).TrimStart('.').ToUpperInvariant()
             }.Where(s => s.Length > 0));
             chartDetails.ToolTip = chart == null ? null : chartDetails.Text + Environment.NewLine + chart.Path;

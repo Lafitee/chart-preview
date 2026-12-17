@@ -44,12 +44,13 @@ internal static class VerifyBridge
     [STAThread] static int Main(string[] args) {
         try {
             string home=AppDomain.CurrentDomain.BaseDirectory,root=args[0],target=Path.Combine(root,"bridge_mod");
-            string managed=Path.Combine(home,"铺面预览软件.dll");
-            assembly=Assembly.LoadFrom(File.Exists(managed)?managed:Path.Combine(home,"铺面预览软件.exe"));
+            string managed=Path.Combine(home,"KSM to SDVX.dll");
+            assembly=Assembly.LoadFrom(File.Exists(managed)?managed:Path.Combine(home,"KSM to SDVX.exe"));
             var scanner=assembly.GetType("ChartPreview.Library");
             var scan=scanner.GetMethod("Scan",new[]{typeof(string)}).Invoke(null,new object[]{root});
             var songs=Items(Get(scan,"Songs"));Check(songs.Length==1,"KSH/KSON scanner merged song");
             Check(Items(Get(songs[0],"Charts")).Length==2,"all difficulties scanned");
+            Check(Items(Get(songs[0],"Charts")).Max(c=>(double)Get(c,"Level"))==18.7,"fractional KSH level preview");
             var source=Items(Get(songs[0],"Charts")).Select(c=>new{path=(string)Get(c,"Path"),root=(string)Get(c,"SourceRoot")}).ToArray();
             var requested=new[]{new{title="Bridge Song",artist="Test",root=root,charts=source}};
             var plan=Export(new{action="plan",root=root,target=target,songs=requested},root);
@@ -59,6 +60,11 @@ internal static class VerifyBridge
             var native=scanner.GetMethod("Scan",new[]{typeof(string)}).Invoke(null,new object[]{target});
             var nativeSongs=Items(Get(native,"Songs"));Check(nativeSongs.Length==1,"VOX collection scanned");
             Check(Items(Get(nativeSongs[0],"Charts")).All(c=>(bool)Get(c,"IsVox")),"VOX previews marked correctly");
+            Check(Items(Get(nativeSongs[0],"Charts")).Max(c=>(double)Get(c,"Level"))==18.7,"VII VOX preview");
+            string six=Path.Combine(root,"bridge_vi");
+            Export(new{root=root,target=six,songs=requested,start_id=2450,difficulty_generation=6},root);
+            var vi=Items(Get(scanner.GetMethod("Scan",new[]{typeof(string)}).Invoke(null,new object[]{six}),"Songs"));
+            Check(Items(Get(vi.Single(),"Charts")).Select(c=>(double)Get(c,"Level")).OrderBy(n=>n).SequenceEqual(new[]{7.0,18.0}),"VI VOX preview");
             var parsed=(System.Collections.Generic.Dictionary<string,object>)json.DeserializeObject("{\"points\":[[0,[1,2]],240],\"level\":18.5,\"large\":2147483648}");
             Check(parsed["points"] is object[] && ((object[])parsed["points"])[0] is object[],"untyped nested graph arrays preserved");
             if(args.Length>1) {

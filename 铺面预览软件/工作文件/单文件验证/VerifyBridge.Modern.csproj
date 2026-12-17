@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="VerifyBridge.cs" />
-    <Reference Include="铺面预览软件"><HintPath>..\单文件构建\bin\Release\net10.0-windows\win-x64\铺面预览软件.dll</HintPath></Reference>
+    <Reference Include="KSM to SDVX"><HintPath>..\单文件构建\bin\Release\net10.0-windows\win-x64\KSM to SDVX.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

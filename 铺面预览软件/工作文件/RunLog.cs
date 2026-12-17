@@ -11,7 +11,7 @@ namespace ChartPreview
     {
         private const string FileName = "运行日志.log";
         private static readonly Encoding Utf8 = new UTF8Encoding(false);
-        private static readonly byte[] Header = Utf8.GetBytes("铺面预览软件 · 会话 " + Guid.NewGuid().ToString("N") + Environment.NewLine);
+        private static readonly byte[] Header = Utf8.GetBytes("KSM to SDVX · 会话 " + Guid.NewGuid().ToString("N") + Environment.NewLine);
         private static Mutex writerLock;
         private static string path;
 

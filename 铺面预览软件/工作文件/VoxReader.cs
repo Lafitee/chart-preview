@@ -5,11 +5,20 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml;
+using System.Web.Script.Serialization;
 
 namespace ChartPreview
 {
     internal sealed class VoxReader
     {
+#if MODERN_DOTNET
+        static VoxReader()
+        {
+            // The native song database declares Shift-JIS, which .NET 10
+            // does not enable until the Windows code pages are registered.
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        }
+#endif
         private static readonly string[] DatabaseNames = {
             "music_db.merged.xml", "music_db.xml", "others/music_db.merged.xml", "others/music_db.xml"
         };
@@ -17,6 +26,7 @@ namespace ChartPreview
         private static readonly string[] DifficultyCodes = { "1n", "2a", "3e", "4i", "5m", "6u" };
         private readonly Dictionary<string, Dictionary<string, XmlElement>> databases =
             new Dictionary<string, Dictionary<string, XmlElement>>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> tenthsDatabases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static bool IsVox(string extension)
         {
@@ -173,7 +183,7 @@ namespace ChartPreview
                     if (info != null)
                     {
                         chart.Author = Text(info, "effected_by", "");
-                        chart.Level = Number(Text(info, "difnum", "0")) / 10;
+                        chart.Level = DecodeLevel(file.Directory, path, music, Number(Text(info, "difnum", "0")));
                     }
                     if (slot == "4i")
                     {
@@ -186,6 +196,38 @@ namespace ChartPreview
                 }
             }
             chart.Jacket = Jacket(file.Directory, id, difficulty);
+        }
+
+        private double DecodeLevel(DirectoryInfo directory, string database, XmlElement music, double raw)
+        {
+            if (raw == 0) return 0;
+            if (raw > 99) return raw / 10;
+            // A lone 10 or 20 may mean VI Lv.10/20 or VII Lv.1/2.
+            // Use the per-song marker first, even in a mixed collection.
+            string marker = Path.Combine(directory.FullName, "歌曲识别.json");
+            try
+            {
+                if (File.Exists(marker) && new FileInfo(marker).Length <= 65536)
+                {
+                    var record = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(marker)) as Dictionary<string, object>;
+                    object generation;
+                    if (record != null && record.TryGetValue("difficulty_generation", out generation))
+                    {
+                        if (Object.Equals(generation, 6)) return raw;
+                        if (Object.Equals(generation, 7)) return raw / 10;
+                    }
+                    else if (record != null && record.ContainsKey("chart_signatures")) return raw / 10;
+                }
+            }
+            catch (Exception error)
+            {
+                if (!(error is IOException) && !(error is UnauthorizedAccessException) && !(error is ArgumentException) &&
+                    !(error is InvalidOperationException) && !(error is System.Security.SecurityException)) throw;
+                RunLog.Error("读取难度格式标记失败 · " + marker, error);
+            }
+            if (music.SelectSingleNode("difficulty/*/difnum[number(.) > 25]") != null) return raw / 10;
+            if (music.SelectSingleNode("difficulty/*/difnum[number(.) > 0 and number(.) mod 10 != 0]") != null) return raw;
+            return tenthsDatabases.Contains(database) ? raw / 10 : raw;
         }
 
         private Dictionary<string, XmlElement> ReadDatabase(string path)
@@ -202,6 +244,8 @@ namespace ChartPreview
                 {
                     var document = new XmlDocument { XmlResolver = null };
                     document.Load(reader);
+                    if (document.SelectSingleNode("/mdb/music/difficulty/*/difnum[number(.) > 25]") != null)
+                        tenthsDatabases.Add(path);
                     foreach (XmlElement music in document.SelectNodes("/mdb/music"))
                         entries[music.GetAttribute("id").TrimStart('0') + "\0" + Text(music, "info/ascii", "")] = music;
                 }

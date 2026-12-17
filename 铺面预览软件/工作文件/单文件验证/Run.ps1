@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
 $workRoot = Split-Path -Parent $PSScriptRoot
-& (Join-Path $workRoot 'Build.ps1') -OutputPath (Join-Path $PSScriptRoot '铺面预览软件.exe')
+& (Join-Path $workRoot 'Build.ps1') -OutputPath (Join-Path $PSScriptRoot 'KSM to SDVX.exe')
 if ($LASTEXITCODE -ne 0) { throw 'Single executable build failed' }
 python.exe -X utf8 -B (Join-Path $PSScriptRoot 'VerifySingleFile.py')
 if ($LASTEXITCODE -ne 0) { throw 'Isolated single-executable verification failed' }
@@ -33,8 +33,9 @@ with wave.open(str(a/'main.wav'),'wb') as f:
 shutil.copy2(a/'main.wav',b/'main.wav')
 d={'format_version':1,'meta':{'title':'Bridge Song','artist':'Test','difficulty':0,'level':7},'audio':{'bgm':{'filename':'main.wav'}},'beat':{'bpm':[[0,150]],'time_sig':[[0,[4,4]]]},'note':{'bt':[[240],[],[],[]],'fx':[[],[]],'laser':[[],[]]}}
 (a/'nov.kson').write_text(json.dumps(d),'utf-8')
-(b/'exh.ksh').write_text('title=Bridge Song\nartist=Test\ndifficulty=extended\nlevel=15\nt=150\nm=main.wav\n--\n0000|00|--\n1000|00|--\n--\n','utf-8')
+(b/'exh.ksh').write_text('title=Bridge Song\nartist=Test\ndifficulty=extended\nlevel=18.7\nt=150\nm=main.wav\n--\n0000|00|--\n1000|00|--\n--\n','utf-8')
 '@
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $fixtureCode | python.exe -X utf8 -B - $fixture
 if ($LASTEXITCODE -ne 0) { throw 'Bridge fixture creation failed' }
 $originalPath = $env:PATH

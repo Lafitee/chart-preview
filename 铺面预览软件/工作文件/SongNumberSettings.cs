@@ -27,7 +27,8 @@ namespace ChartPreview
         public bool Automatic { get; set; }
         public int StartId { get; set; }
         public string ManualReservedText { get; set; }
-        public SongNumberPreferences() { Version = 1; Automatic = true; StartId = 2000; ManualReservedText = ""; }
+        public int DifficultyGeneration { get; set; }
+        public SongNumberPreferences() { Version = 1; Automatic = true; StartId = 2000; ManualReservedText = ""; DifficultyGeneration = 7; }
         internal static string SettingsFile { get { return Path.Combine(AppPaths.DataDirectory, "编号设置.json"); } }
         public static SongNumberPreferences Read()
         {
@@ -71,6 +72,7 @@ namespace ChartPreview
     {
         public int StartId { get; set; }
         public string ManualReservedText { get; set; }
+        public int DifficultyGeneration { get; set; }
     }
 
     internal sealed class SongNumberWindow
@@ -79,6 +81,7 @@ namespace ChartPreview
         public ExportResult Plan { get; private set; }
         public SongNumberSelection Selection { get; private set; }
         private readonly CheckBox automatic;
+        private readonly RadioButton sixth, seventh;
         private readonly TextBox startId, reserved;
         private readonly TextBlock summary, range, state;
         private readonly ListView occupied;
@@ -96,7 +99,7 @@ namespace ChartPreview
             Plan = plan; this.total = total; this.skipDuplicates = skipDuplicates; this.reload = reload; this.replaceDuplicates = replaceDuplicates;
             approvedReplaceToken = plan.replace_token;
             var preferences = SongNumberPreferences.Read();
-            Window = new Window { Owner = owner, Title = "转铺歌曲编号", Width = 820, Height = 710, MinWidth = 650, MinHeight = 570,
+            Window = new Window { Owner = owner, Title = "KSM to SDVX · 转铺设置", Width = 820, Height = Math.Min(750, SystemParameters.WorkArea.Height - 24), MinWidth = 650, MinHeight = 570,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
                 Background = new SolidColorBrush(Color.FromRgb(19, 28, 41)), Foreground = Brushes.White,
                 FontFamily = new FontFamily("Microsoft YaHei UI"), FontSize = 13 };
@@ -105,11 +108,19 @@ namespace ChartPreview
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
             DockPanel.SetDock(buttons, Dock.Bottom); root.Children.Add(buttons);
             var cancel = new Button { Content = "取消", IsCancel = true, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 9, 0) };
-            begin = new Button { Content = "确认编号并开始转铺", IsDefault = true, Padding = new Thickness(14, 7, 14, 7) };
+            begin = new Button { Content = "确认并开始转铺", IsDefault = true, Padding = new Thickness(14, 7, 14, 7) };
             buttons.Children.Add(cancel); buttons.Children.Add(begin);
             var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
-            top.Children.Add(new TextBlock { Text = "选择本次歌曲编号", FontSize = 23, FontWeight = FontWeights.SemiBold });
+            top.Children.Add(new TextBlock { Text = "难度格式与歌曲编号", FontSize = 23, FontWeight = FontWeights.SemiBold });
             summary = Note(""); top.Children.Add(summary);
+            var formats = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+            formats.Children.Add(new TextBlock { Text = "难度导出", Width = 82, FontWeight = FontWeights.SemiBold });
+            sixth = new RadioButton { Content = "六代 VI   ·   18.7 → 18", GroupName = "DifficultyGeneration",
+                Foreground = Brushes.White, Margin = new Thickness(0, 0, 30, 0), IsChecked = preferences.DifficultyGeneration == 6 };
+            seventh = new RadioButton { Content = "七代 VII   ·   18.7 → 187", GroupName = "DifficultyGeneration",
+                Foreground = Brushes.White, IsChecked = preferences.DifficultyGeneration != 6 };
+            formats.Children.Add(sixth); formats.Children.Add(seventh); top.Children.Add(formats);
+            top.Children.Add(Note("六代只取整数，七代保留一位小数。仅影响本次新增和替换的歌曲，追加时请与目标曲库保持一致。"));
             automatic = new CheckBox { Content = "自动接续最高已占用编号", Foreground = Brushes.White, Margin = new Thickness(0, 12, 0, 7) }; top.Children.Add(automatic);
             var numberRow = new StackPanel { Orientation = Orientation.Horizontal };
             numberRow.Children.Add(new TextBlock { Text = "开始编号", VerticalAlignment = VerticalAlignment.Center, Width = 82 });
@@ -233,8 +244,9 @@ namespace ChartPreview
             }
             try
             {
-                new SongNumberPreferences { Automatic = automatic.IsChecked == true, StartId = first, ManualReservedText = reserved.Text }.Save();
-                Selection = new SongNumberSelection { StartId = first, ManualReservedText = reserved.Text };
+                int generation = sixth.IsChecked == true ? 6 : 7;
+                new SongNumberPreferences { Automatic = automatic.IsChecked == true, StartId = first, ManualReservedText = reserved.Text, DifficultyGeneration = generation }.Save();
+                Selection = new SongNumberSelection { StartId = first, ManualReservedText = reserved.Text, DifficultyGeneration = generation };
                 Window.DialogResult = true;
             }
             catch (Exception error)

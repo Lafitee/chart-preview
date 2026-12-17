@@ -70,11 +70,12 @@ internal static class VerifyReplacementUI
         try {
             string folder=AppDomain.CurrentDomain.BaseDirectory;
             File.WriteAllText(Path.Combine(folder,"编号设置.json"),"{\"Version\":1,\"Automatic\":true,\"StartId\":2000,\"ManualReservedText\":\"\"}");
-            string library=Path.Combine(folder,"铺面预览软件.dll");
-            assembly=Assembly.LoadFrom(File.Exists(library)?library:Path.Combine(folder,"铺面预览软件.exe"));
+            string library=Path.Combine(folder,"KSM to SDVX.dll");
+            assembly=Assembly.LoadFrom(File.Exists(library)?library:Path.Combine(folder,"KSM to SDVX.exe"));
             var application=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
             var controller=Activator.CreateInstance(Type("PreviewWindow"),true);
             var owner=(Window)Get(controller,"Window");
+            Check(owner.Title=="KSM to SDVX","renamed application window");
             new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
             var create=controller.GetType().GetMethod("CreateDuplicateDialog",Flags);
             var dialog=(Window)create.Invoke(controller,new object[]{Plan(false),new Action<string>(value=>{})});
@@ -86,16 +87,22 @@ internal static class VerifyReplacementUI
             Check(!Children<Button>(blocked).Single(b=>b.Content.ToString()=="替换已有转铺").IsEnabled,"partial selection disables replacement");
             Check(Children<TextBlock>(blocked).Any(t=>t.Text.Contains("未包含")),"explain blocked replacement");
             var only=Numbers(owner,Plan(false),false,true);
+            Check(((RadioButton)Get(only,"seventh")).IsChecked==true,"old settings default to VII");
+            ((RadioButton)Get(only,"sixth")).IsChecked=true;
             Check((int)Get(only,"Count")==0,"replacement-only uses zero new IDs");
             Check(!((TextBox)Get(only,"startId")).IsEnabled && !((CheckBox)Get(only,"automatic")).IsEnabled,"replacement-only ID entry disabled at maximum");
             Check(((TextBlock)Get(only,"range")).Text.Contains("无需分配"),"maximum ID does not invalidate replacement-only plan");
             Check(((TextBlock)Get(only,"summary")).Text.Contains("2200, 2201"),"replacement IDs shown");
             Render((Window)Get(only,"Window"),Path.Combine(folder,"仅替换编号.png"),800,670);
             AcceptWithoutDisplaying(only,2000);
+            Check((int)Get(Get(only,"Selection"),"DifficultyGeneration")==6,"VI saved in replacement-only mode");
             var mixed=Numbers(owner,Plan(true),false,true);
+            Check(((RadioButton)Get(mixed,"sixth")).IsChecked==true,"VI survives reopening");
+            ((RadioButton)Get(mixed,"seventh")).IsChecked=true;
             Check((int)Get(mixed,"Count")==1,"mixed plan allocates only new songs");
             ((CheckBox)Get(mixed,"automatic")).IsChecked=false;((TextBox)Get(mixed,"startId")).Text="2300";
             AcceptWithoutDisplaying(mixed,2300);
+            Check((int)Get(Get(mixed,"Selection"),"DifficultyGeneration")==7,"VII restored in mixed mode");
             var skip=Numbers(owner,Plan(true),true,false);Check((int)Get(skip,"Count")==1,"skip count unchanged");
             var add=Numbers(owner,Plan(true),false,false);Check((int)Get(add,"Count")==3,"add count unchanged");
             File.WriteAllText(Path.Combine(folder,"替换界面验证结果.json"),new JavaScriptSerializer().Serialize(new {

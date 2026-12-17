@@ -55,7 +55,10 @@ namespace ChartPreview
 
         public string LevelText { get { return Library.LevelText(Level); } }
         public bool IsVox { get { return VoxReader.IsVox(System.IO.Path.GetExtension(Path)); } }
-        public string Label { get { return Difficulty + "   Lv. " + LevelText + (String.IsNullOrWhiteSpace(Author) ? "" : " · " + Author) + (IsVox ? "   · VOX" : ""); } }
+        public string DifficultyLabel { get { return Regex.Replace(Difficulty ?? "", @"[\r\n\u0085\u2028\u2029]+", " ") + "   Lv. " + LevelText; } }
+        public string AuthorLabel { get { return String.IsNullOrWhiteSpace(Author) ? "" : " · " + Regex.Replace(Author.Trim(), @"[\r\n\u0085\u2028\u2029]+", " "); } }
+        public string FormatSuffix { get { return IsVox ? "   · VOX" : ""; } }
+        public string Label { get { return DifficultyLabel + AuthorLabel + FormatSuffix; } }
     }
 
     internal sealed class Song : INotifyPropertyChanged
@@ -378,6 +381,7 @@ namespace ChartPreview
                 Difficulty = difficulty, DifficultyOrder = rank, Level = Number(Field(meta, "level"), 0, 1000),
                 BpmText = StringField(meta, "disp_bpm", "")
             };
+            if (KshReader.IsKsh(file.Extension)) chart.Level = KshReader.ReadLevel(file, chart.Level);
             chart.AudioReference = StringField(Field(Field(data, "audio") as Map, "bgm") as Map, "filename", "");
 
             var beat = Field(data, "beat") as Map;

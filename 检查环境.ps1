@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference = 'Stop'
-$executable = Join-Path $PSScriptRoot '铺面预览软件\工作文件\铺面预览软件.exe'
+$executable = Join-Path $PSScriptRoot '铺面预览软件\工作文件\KSM to SDVX.exe'
 if (!(Test-Path -LiteralPath $executable)) { throw '请先构建软件。' }
 $info = New-Object System.Diagnostics.ProcessStartInfo
 $info.FileName = $executable

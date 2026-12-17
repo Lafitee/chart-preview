@@ -2,6 +2,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
+using System.Globalization;
 
 namespace ChartPreview
 {
@@ -10,6 +12,23 @@ namespace ChartPreview
         public static bool IsKsh(string extension)
         {
             return extension.Equals(".ksh", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // libkson returns an integer even when a KSH author supplied a decimal.
+        public static double ReadLevel(FileInfo file, double fallback)
+        {
+            using (var input = new StreamReader(file.FullName, Encoding.UTF8, true))
+            {
+                string line;
+                while ((line = input.ReadLine()) != null && line.Trim() != "--")
+                {
+                    var match = Regex.Match(line, @"^\s*level\s*=\s*([0-9]{1,2}\.[0-9]+)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                    double value;
+                    if (match.Success && Double.TryParse(match.Groups[1].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value))
+                        return value;
+                }
+            }
+            return fallback;
         }
 
         public static string Read(FileInfo file)
